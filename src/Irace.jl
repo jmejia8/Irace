@@ -1,45 +1,48 @@
 module Irace
 
 using RCall
-## We check that the scenario is valid. This will also try to execute
-# target.runner.
-function checkIraceScenario(scenario, parameters)
-    R"""
-        library(irace)
-        params  <- readParameters(text = $parameters)
-        checkIraceScenario($scenario, parameters = params)
-    """
+
+# Se carga la librería una sola vez al inicializar el módulo
+function __init__()
+    R"library(irace)"
 end
 
-
-## We are now ready to launch irace. We do it by means of the irace
-# function. The function will print information about its
-# progress. This may require a few minutes, so it is not run by default.
-function irace(scenario, parameters)
+"""
+Función interna para centralizar la creación del objeto scenario con parámetros.
+"""
+# Construir el scenario s
+function _build_scenario(scenario, parameters)
+    # Permite que 'parameters' sea un String o un objeto ya procesado de R
+    params_obj = (parameters isa String) ? R"readParameters(text = $parameters)" : parameters
+    
     R"""
-    library(irace)
-    params  <- readParameters(text = $parameters)
-    tuned_confs <- irace(scenario = $scenario, parameters = params)
+    sce <- $scenario
+    sce$parameters <- $params_obj
     """
-    @rget tuned_confs
+    return R"sce"
+end
+
+function checkIraceScenario(scenario, parameters)
+    sce = _build_scenario(scenario, parameters)
+    R"checkIraceScenario(scenario = $sce)"
+end
+
+function irace(scenario, parameters)
+    sce = _build_scenario(scenario, parameters)
+    # Ejecución de la optimización
+    R"tuned_confs <- irace(scenario = $sce)"
+    return RCall.rcopy(R"tuned_confs")
 end
 
 function readParameters(text)
     R"""
-    library(irace)
-    res  <- readParameters(text = $text)
+    res <- readParameters(text = $text)
     """
-    @rget res
+    return RCall.rcopy(R"res")
 end
 
 function configurations_print(tuned_confs)
-    R"""
-    library(irace)
-    configurations.print($tuned_confs)
-    """
+    R"configurations_print($tuned_confs)"
 end
-
-## We can print the best configurations found by irace as follows:
-#configurations.print(tuned.confs)
 
 end # module

@@ -75,21 +75,22 @@ target.runner <- function(experiment, scenario)
 scenario <- list(targetRunner = target.runner,
                  instances = weights[1:100],
                  maxExperiments = 1000,
+                 parameters = parameters,
                  # Do not create a logFile
                  logFile = "")
 
 ## We check that the scenario is valid. This will also try to execute
 ## target.runner.
-checkIraceScenario(scenario, parameters = parameters)
+checkIraceScenario(scenario)
 
 
 ## We are now ready to launch irace. We do it by means of the irace
 ## function. The function will print information about its
 ## progress. This may require a few minutes, so it is not run by default.
-tuned.confs <- irace(scenario = scenario, parameters = parameters)
+tuned.confs <- irace(scenario = scenario)
 
 ## We can print the best configurations found by irace as follows:
-configurations.print(tuned.confs)
+configurations_print(tuned.confs)
 
 ## We can evaluate the quality of the best configuration found by
 ## irace versus the default configuration of the SANN algorithm on
@@ -106,6 +107,7 @@ test <- function(configuration)
   return (sapply(res, getElement, name = "cost"))
 }
 default <- test(data.frame(tmax=10, temp=10))
+
 ## We extract and apply the winning configuration found by irace
 ## to these instances:
 tuned <- test (removeConfigurationsMetaData(tuned.confs[1,]))
@@ -114,3 +116,8 @@ tuned <- test (removeConfigurationsMetaData(tuned.confs[1,]))
 ## default parametrization of SANN and the quality obtained with the
 ## best configuration found by irace.
 boxplot(list(default = default, tuned = tuned))
+
+
+
+
+
